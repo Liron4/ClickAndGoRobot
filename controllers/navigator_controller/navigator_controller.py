@@ -1,5 +1,5 @@
 """
-Webots Controller: Click and Go Navigation (Phase 1: Simple Movement - API CORRECTED)
+Webots Controller: Click and Go (Corrected Proportional Rotation)
 Author: Gemini AI
 Date: September 2025
 """
@@ -34,39 +34,32 @@ compass.enable(TIME_STEP)
 # עכבר
 mouse = robot.getMouse()
 mouse.enable(TIME_STEP)
-mouse.enable3dPosition() # <-- תיקון קל בשם הפונקציה (Case sensitive)
+mouse.enable3dPosition()
 
 # --- ניהול מצבים ומשתנים גלובליים ---
 state = 'IDLE'
 target_coords = None
 
 print("Controller initialized. Click on the floor to set a target.")
+print("Operating on X-Y ground plane (Z is up).")
 
 # --- לולאה ראשית ---
 while robot.step(TIME_STEP) != -1:
     # -----------------------------------------------------------------
     # שלב 1: תפיסה (Perception)
     # -----------------------------------------------------------------
-
     robot_pos = gps.getValues()
-    robot_x, robot_z = robot_pos[0], robot_pos[2]
+    robot_x, robot_y = robot_pos[0], robot_pos[1]
 
     compass_vec = compass.getValues()
-    robot_angle = math.atan2(compass_vec[0], compass_vec[2])
+    robot_angle = math.atan2(compass_vec[1], compass_vec[0])
 
-    # --- התיקון המרכזי נמצא כאן ---
     mouse_state = mouse.getState()
-    if mouse_state.left: # בודקים אם הכפתור השמאלי לחוץ
-        
-        # ניגשים לקואורדינטות ישירות דרך x, y, z
-        mouse_x = mouse_state.x
-        mouse_y = mouse_state.y
-        mouse_z = mouse_state.z
-
-        # ודא שהקואורדינטות תקינות (לפעמים הן יכולות להיות NaN)
+    if mouse_state.left:
+        mouse_x, mouse_y = mouse_state.x, mouse_state.y
         if not math.isnan(mouse_x):
-            target_coords = [mouse_x, mouse_z] # לוקחים רק את X ו-Z
-            print(f"New target set: X={target_coords[0]:.2f}, Z={target_coords[1]:.2f}")
+            target_coords = [mouse_x, mouse_y]
+            print(f"New target set: X={target_coords[0]:.2f}, Y={target_coords[1]:.2f}")
             state = 'ROTATING'
 
     # -----------------------------------------------------------------
@@ -83,9 +76,9 @@ while robot.step(TIME_STEP) != -1:
             continue
             
         dx = target_coords[0] - robot_x
-        dz = target_coords[1] - robot_z
-        target_angle = math.atan2(dx, dz)
-
+        dy = target_coords[1] - robot_y
+        target_angle = math.atan2(dy, dx)
+        
         angle_diff = target_angle - robot_angle
         if angle_diff > math.pi: angle_diff -= 2 * math.pi
         if angle_diff < -math.pi: angle_diff += 2 * math.pi
@@ -96,11 +89,19 @@ while robot.step(TIME_STEP) != -1:
             left_motor.setVelocity(0.0)
             right_motor.setVelocity(0.0)
         else:
-            turn_speed = max(0.5, min(1.0, abs(angle_diff))) * MAX_SPEED * 0.5
-            if angle_diff > 0:
+            # --- התיקון הקריטי נמצא כאן ---
+            # מהירות הסיבוב פרופורציונלית למרחק מהיעד
+            # ככל שההפרש (angle_diff) קטן יותר, כך המהירות תהיה נמוכה יותר
+            turn_gain = 2.0  # מקדם הגבר, אפשר לשחק איתו
+            turn_speed = abs(angle_diff) * turn_gain
+            
+            # הגבלת המהירות המקסימלית כדי שהרובוט לא יסתובב מהר מדי
+            turn_speed = min(MAX_SPEED * 0.5, turn_speed)
+
+            if angle_diff > 0: # שמאלה
                 left_motor.setVelocity(-turn_speed)
                 right_motor.setVelocity(turn_speed)
-            else:
+            else: # ימינה
                 left_motor.setVelocity(turn_speed)
                 right_motor.setVelocity(-turn_speed)
 
@@ -110,8 +111,8 @@ while robot.step(TIME_STEP) != -1:
             continue
             
         dx = target_coords[0] - robot_x
-        dz = target_coords[1] - robot_z
-        distance_to_target = math.sqrt(dx**2 + dz**2)
+        dy = target_coords[1] - robot_y
+        distance_to_target = math.sqrt(dx**2 + dy**2)
 
         if distance_to_target < TARGET_RADIUS:
             print("Target reached! Switching to IDLE state.")
