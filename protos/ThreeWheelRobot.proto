@@ -1,7 +1,7 @@
 #VRML_SIM R2025a utf8
 
 PROTO ThreeWheelRobot [
-  field SFVec3f    translation     -6 -6 0.04  # גובה מותאם לרדיוס הגלגל החדש
+  field SFVec3f    translation     -6 -6 0.04
   field SFRotation rotation        0 0 1 0
   field SFString   name            "ThreeWheelRobot"
   field SFString   controller      "navigator_controller"
@@ -15,7 +15,7 @@ PROTO ThreeWheelRobot [
     children [
       # גוף הרובוט (שאסי)
       Transform {
-        translation 0 0 0.045 # הגבהה קלה של הגוף
+        translation 0 0 0.045
         children [
           DEF CHASSIS_SOLID Solid {
             children [
@@ -30,11 +30,9 @@ PROTO ThreeWheelRobot [
         ]
       }
 
-      # --- גלגלים ממונעים - פרופורציונליים ---
-
-      # גלגל ממונע שמאלי
+      # --- גלגלים ממונעים ---
       Transform {
-        translation 0 0.125 0 # מיקום לצד השלדה
+        translation 0 0.125 0
         children [
           HingeJoint {
             jointParameters HingeJointParameters { axis 0 1 0 }
@@ -44,10 +42,7 @@ PROTO ThreeWheelRobot [
               children [
                 DEF WHEEL_SHAPE Shape {
                   appearance PBRAppearance { baseColor 0.1 0.1 0.1 roughness 0.7 }
-                  geometry Cylinder {
-                    height 0.025
-                    radius 0.03  # <-- תיקון: גלגלים קטנים יותר
-                  }
+                  geometry Cylinder { height 0.025 radius 0.04 }
                 }
               ]
               boundingObject USE WHEEL_SHAPE
@@ -56,44 +51,31 @@ PROTO ThreeWheelRobot [
           }
         ]
       }
-      
-      # גלגל ממונע ימני
       Transform {
-        translation 0 -0.125 0 # מיקום לצד השלדה
+        translation 0 -0.125 0
         children [
           HingeJoint {
             jointParameters HingeJointParameters { axis 0 1 0 }
             device [ RotationalMotor { name "right_motor" maxVelocity 10 } ]
-            endPoint USE WHEEL_SOLID # שימוש חוזר באותו מבנה גלגל
+            endPoint USE WHEEL_SOLID
           }
         ]
       }
       
-      # --- גלגל תמיכה אחורי עם מחזיק ---
-      Transform {
-        translation -0.09 0 0.015  # מיקום כללי של מכלול התמיכה
+      # --- גלגל תמיכה אחורי - מיקום וגובה מתוקנים ---
+      Solid {
+        translation -0.11 0 -0.01  # <-- התיקונים: מתחת לשלדה ובגובה מאוזן
         children [
-          # המחזיק שמחבר לשלדה
           Shape {
-            appearance PBRAppearance { baseColor 0.4 0.4 0.4 }
-            geometry Box { size 0.04 0.02 0.03 }
-          }
-          # גלגל התמיכה עצמו
-          Solid {
-            translation 0 0 -0.02 # מיקום יחסי מתחת למחזיק
-            children [
-              Shape {
-                appearance PBRAppearance { baseColor 0.6 0.6 0.6 roughness 0.9 }
-                geometry Sphere { radius 0.02 } # גלגל תמיכה קטן
-              }
-            ]
-            boundingObject Sphere { radius 0.02 }
-            physics Physics { mass 0.04 }
+            appearance PBRAppearance { baseColor 0.6 0.6 0.6 roughness 0.9 }
+            geometry Sphere { radius 0.03 } # <-- התיקון: גלגל קטן יותר
           }
         ]
+        boundingObject Sphere { radius 0.03 }
+        physics Physics { mass 0.05 }
       }
       
-      # --- חיישנים (מותאמים לגוף החדש) ---
+      # --- חיישנים ---
       DistanceSensor { translation 0.12 0 0.03 name "ds_front" lookupTable [ 0 0 0, 1 1000 0 ] }
       DistanceSensor { translation 0.1 0.08 0.03 rotation 0 0 1 0.785 name "ds_left" lookupTable [ 0 0 0, 1 1000 0 ] }
       DistanceSensor { translation 0.1 -0.08 0.03 rotation 0 0 1 -0.785 name "ds_right" lookupTable [ 0 0 0, 1 1000 0 ] }
